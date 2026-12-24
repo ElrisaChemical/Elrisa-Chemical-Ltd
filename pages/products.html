@@ -1403,9 +1403,15 @@
       const name  = (form.querySelector('[name="Full Name"]') || {}).value  || '';
       const email = (form.querySelector('[name="Email"]')     || {}).value  || '';
       const badge = document.getElementById('pm-badge').textContent;
-      document.getElementById('cv-summary').innerHTML =
-        '<p class="cv-summary-badge">' + badge + '</p>' +
-        '<p class="cv-summary-meta">' + (name ? name + ' · ' : '') + email + '</p>';
+      // Built as text, not HTML, so whatever the visitor typed is shown as-is and never run
+      const summary = document.getElementById('cv-summary');
+      const badgeP = document.createElement('p');
+      badgeP.className = 'cv-summary-badge';
+      badgeP.textContent = badge;
+      const metaP = document.createElement('p');
+      metaP.className = 'cv-summary-meta';
+      metaP.textContent = (name ? name + ' · ' : '') + email;
+      summary.replaceChildren(badgeP, metaP);
 
       // Reset captcha widget so user always gets a fresh challenge
       const cvWidget = document.getElementById('cv-captcha');

@@ -1,0 +1,6 @@
+# Found a security problem on elrisachemical.com? Please tell us privately
+# through our contact page (choose any enquiry type and start the message with "Security").
+Contact: https://elrisachemical.com/pages/contact.html
+Expires: 2027-12-31T23:59:00.000Z
+Preferred-Languages: en
+Canonical: https://elrisachemical.com/.well-known/security.txt
