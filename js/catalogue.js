@@ -1,5 +1,5 @@
 /* ============================================
-   ELRISA — Product catalogue pages (grade tabs, search, order / sample / consultation forms)
+   ELRISA — Product catalogue pages (grade tabs, search, order and consultation forms)
    Used by pages/polyols.html. Grades are read from the catalogue tables (data-grade, data-name, data-family, data-note).
    ============================================ */
 (function () {
@@ -91,7 +91,7 @@
   syncAdd();
 
   // ---- Optional-details boxes: reopen when saved answers are restored ----
-  document.querySelectorAll('#order-form, #sample-form').forEach(function (form) {
+  document.querySelectorAll('#order-form').forEach(function (form) {
     form.addEventListener('elrisa:draft-restored', function () {
       form.querySelectorAll('details.more').forEach(function (d) {
         var filled = Array.prototype.slice.call(d.querySelectorAll('input, textarea, select')).some(function (f) {
@@ -150,29 +150,7 @@
     navLinks.forEach(function (a) { var s = document.querySelector(a.getAttribute('href')); if (s) spy.observe(s); });
   }
 
-  // ---- Tabs ----
-  var tabs = { order: document.getElementById('tab-order'), sample: document.getElementById('tab-sample') };
-  function openTab(kind, focus) {
-    Object.keys(tabs).forEach(function (k) {
-      var on = k === kind;
-      tabs[k].setAttribute('aria-selected', on ? 'true' : 'false');
-      tabs[k].tabIndex = on ? 0 : -1;
-      document.getElementById('panel-' + k).hidden = !on;
-    });
-    if (focus) tabs[kind].focus();
-  }
-  Object.keys(tabs).forEach(function (k) {
-    tabs[k].addEventListener('click', function () { openTab(k); });
-    tabs[k].addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); openTab(k === 'order' ? 'sample' : 'order', true); }
-    });
-  });
-  document.querySelectorAll('[data-open]').forEach(function (a) {
-    a.addEventListener('click', function () { openTab(a.getAttribute('data-open')); });
-  });
-  if (location.hash === '#sample') openTab('sample');
-
-  // ---- "Sample" / "Order" buttons on each grade ----
+  // ---- "Order" button on each grade ----
   function pick(select, code) {
     select.value = code;
     select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -181,24 +159,13 @@
     var btn = e.target.closest('.act');
     if (!btn) return;
     var code = btn.getAttribute('data-grade');
-    var kind = btn.getAttribute('data-act');
-    openTab(kind);
-    var target;
-    if (kind === 'order') {
-      var rows = lineRows();
-      var row = rows.filter(function (r) { return r.querySelector('.grade-select').value === code; })[0] ||
-                rows.filter(function (r) { return !r.hidden && !lineHasValue(r); })[0] ||
-                rows.filter(function (r) { return r.hidden; })[0] || rows[rows.length - 1];
-      row.hidden = false; syncAdd();
-      pick(row.querySelector('.grade-select'), code);
-      target = row.querySelector('input');
-    } else {
-      var sels = Array.prototype.slice.call(document.querySelectorAll('#sample-form .grade-select'));
-      var sel = sels.filter(function (s) { return s.value === code; })[0] ||
-                sels.filter(function (s) { return !s.value; })[0] || sels[sels.length - 1];
-      pick(sel, code);
-      target = sel;
-    }
+    var rows = lineRows();
+    var row = rows.filter(function (r) { return r.querySelector('.grade-select').value === code; })[0] ||
+              rows.filter(function (r) { return !r.hidden && !lineHasValue(r); })[0] ||
+              rows.filter(function (r) { return r.hidden; })[0] || rows[rows.length - 1];
+    row.hidden = false; syncAdd();
+    pick(row.querySelector('.grade-select'), code);
+    var target = row.querySelector('input');
     document.getElementById('request').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(function () { target.focus({ preventScroll: true }); }, 600);
   });
@@ -309,11 +276,11 @@
   function reference(kind) {
     var d = new Date();
     var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-    return ({ order: 'ORD-', sample: 'SMP-', consult: 'CON-' }[kind] || 'REQ-') + ymd + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    return ({ order: 'ORD-', consult: 'CON-' }[kind] || 'REQ-') + ymd + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   }
   var SKIP = ['website_url', '_form_loaded', 'botcheck'];
 
-  document.querySelectorAll('#order-form, #sample-form, #consult-form').forEach(function (form) {
+  document.querySelectorAll('#order-form, #consult-form').forEach(function (form) {
     var kind = form.getAttribute('data-kind');
     var panel = form.closest('.req-panel');
     var done = panel.querySelector('.req-done');
@@ -358,7 +325,7 @@
       var data = new FormData();
       var companyField = form.querySelector('[name="Company"]');
       var who = (companyField && companyField.value.trim()) || form.querySelector('[name="Contact name"]').value.trim();
-      var SUBJECTS = { order: PRODUCT + ' ORDER ', sample: PRODUCT + ' SAMPLE request ', consult: 'PU foam CONSULTATION request ' };
+      var SUBJECTS = { order: PRODUCT + ' ORDER ', consult: 'PU foam CONSULTATION request ' };
       data.append('access_key', ACCESS_KEY);
       data.append('subject', SUBJECTS[kind] + ref + ' — ' + who);
       data.append('from_name', FROM_NAME);
@@ -375,10 +342,6 @@
           items.push((g === 'help' ? 'Grade to be recommended' : gradeLabel(g)) + ' — ' + (q || '?') + ' ' + r.querySelector('select:not(.grade-select)').value);
         });
         items.forEach(function (t, n) { data.append('Item ' + (n + 1), t); });
-      } else if (kind === 'sample') {
-        form.querySelectorAll('.grade-select').forEach(function (s, n) {
-          if (s.value) data.append('Sample grade ' + (n + 1), s.value === 'help' ? 'Grade to be recommended' : gradeLabel(s.value));
-        });
       }
       // Ticked boxes that share a name are sent as one comma-separated answer
       var answers = {};
