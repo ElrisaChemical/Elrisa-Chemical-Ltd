@@ -1,2 +1,5 @@
 # Private: maps Elrisa trade names to supplier codes. Never commit or upload.
 PRIVATE - Resin Name Key/
+
+# Upload packages for cPanel
+*.zip
